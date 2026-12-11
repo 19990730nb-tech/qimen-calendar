@@ -10,8 +10,8 @@
     python generate.py --out docs          # 输出目录
 
 输出:
-    <out>/today.png         1200x1200 方形（Scriptable 大组件 / 壁纸）
-    <out>/today_medium.png  1200x600  横向（Scriptable 中组件）
+    <out>/today.png         2400x2400 方形（Scriptable 大组件，2x retina）
+    <out>/today_medium.png  2400x1200 横向（Scriptable 中组件，2x retina）
     <out>/today.json        元数据（日期、干支、局、值符值使等）
 """
 import argparse
@@ -106,7 +106,9 @@ def build_meta(dt, pan):
     }
 
 
-def render(meta, width=1200, height=1200):
+def render(meta, width=1200, height=1200, top_pad=0, scale=1):
+    # scale: 固定像素常量（字号/线宽/间距）的倍率；几何比例尺寸自动随 width/height
+    s = scale
     pan = meta["pan"]
     img = Image.new("RGB", (width, height), BG)
     dr = ImageDraw.Draw(img)
@@ -127,12 +129,12 @@ def render(meta, width=1200, height=1200):
     if compact:
         left_w = gx - 2 * pad
         lines = [
-            (f"{meta['solar']} {meta['weekday']}", load_font("NotoSerifSC.ttf", 50, 700), GOLD_HI, 64),
-            (meta["lunar"], load_font("NotoSerifSC.ttf", 34, 500), TEXT, 48),
-            (meta["ganzhi"], load_font("NotoSerifSC.ttf", 34, 500), GOLD, 52),
-            (f"{meta['jieqi']} · {meta['ju']}", load_font("NotoSerifSC.ttf", 30, 400), GOLD_DIM, 44),
-            (meta["zhifu"], load_font("NotoSerifSC.ttf", 30, 400), GOLD_DIM, 42),
-            (meta["zhishi"], load_font("NotoSerifSC.ttf", 30, 400), GOLD_DIM, 42),
+            (f"{meta['solar']} {meta['weekday']}", load_font("NotoSerifSC.ttf", int(50 * s), 700), GOLD_HI, 64 * s),
+            (meta["lunar"], load_font("NotoSerifSC.ttf", int(34 * s), 500), TEXT, 48 * s),
+            (meta["ganzhi"], load_font("NotoSerifSC.ttf", int(34 * s), 500), GOLD, 52 * s),
+            (f"{meta['jieqi']} · {meta['ju']}", load_font("NotoSerifSC.ttf", int(30 * s), 400), GOLD_DIM, 44 * s),
+            (meta["zhifu"], load_font("NotoSerifSC.ttf", int(30 * s), 400), GOLD_DIM, 42 * s),
+            (meta["zhishi"], load_font("NotoSerifSC.ttf", int(30 * s), 400), GOLD_DIM, 42 * s),
         ]
         total_h = sum(l[3] for l in lines)
         y = (height - total_h) / 2
@@ -141,33 +143,33 @@ def render(meta, width=1200, height=1200):
             y += lh
         header_h = gy  # 未使用，占位
     else:
-        f_date = load_font("NotoSerifSC.ttf", 64, 700)
-        f_sub  = load_font("NotoSerifSC.ttf", 40, 500)
-        f_info = load_font("NotoSerifSC.ttf", 34, 400)
-        y = pad
+        f_date = load_font("NotoSerifSC.ttf", int(64 * s), 700)
+        f_sub  = load_font("NotoSerifSC.ttf", int(40 * s), 500)
+        f_info = load_font("NotoSerifSC.ttf", int(34 * s), 400)
+        y = pad + top_pad
         date_line = f"{meta['solar']}  {meta['weekday']}"
         w = dr.textlength(date_line, font=f_date)
         dr.text(((width - w) / 2, y), date_line, font=f_date, fill=GOLD_HI)
-        y += 84
+        y += 84 * s
         w = dr.textlength(meta["lunar"], font=f_sub)
         dr.text(((width - w) / 2, y), meta["lunar"], font=f_sub, fill=TEXT)
-        y += 56
+        y += 56 * s
         gz = meta["ganzhi"]
         w = dr.textlength(gz, font=f_sub)
         dr.text(((width - w) / 2, y), gz, font=f_sub, fill=GOLD)
-        y += 62
+        y += 62 * s
         info = f"{meta['jieqi']} · {meta['ju']}"
         w = dr.textlength(info, font=f_info)
         dr.text(((width - w) / 2, y), info, font=f_info, fill=GOLD_DIM)
-        y += 48
+        y += 48 * s
         info2 = f"{meta['zhifu']}  {meta['zhishi']}"
         w = dr.textlength(info2, font=f_info)
         dr.text(((width - w) / 2, y), info2, font=f_info, fill=GOLD_DIM)
-        header_h = y + 70
+        header_h = y + 70 * s
 
     # ---------- 九宫格 ----------
     if not compact:
-        footer_h = 60
+        footer_h = 60 * s
         side = min(width - 2 * pad, height - header_h - footer_h)
         gx = (width - side) / 2
         gy = header_h
@@ -190,10 +192,10 @@ def render(meta, width=1200, height=1200):
             p = GRID[r][c]
             x0, y0 = gx + c * cell, gy + r * cell
             # 宫底
-            dr.rectangle([x0 + 2, y0 + 2, x0 + cell - 2, y0 + cell - 2], fill=BG_CELL)
+            dr.rectangle([x0 + 2 * s, y0 + 2 * s, x0 + cell - 2 * s, y0 + cell - 2 * s], fill=BG_CELL)
             if p == zf_palace:  # 值符宫高亮描边
-                dr.rectangle([x0 + 4, y0 + 4, x0 + cell - 4, y0 + cell - 4],
-                             outline=GOLD, width=3)
+                dr.rectangle([x0 + 4 * s, y0 + 4 * s, x0 + cell - 4 * s, y0 + cell - 4 * s],
+                             outline=GOLD, width=max(1, int(3 * s)))
             cx = x0 + cell / 2
 
             if p == "中":
@@ -248,16 +250,16 @@ def render(meta, width=1200, height=1200):
                 mx += cell * 0.14
 
     # 外框与网格线
-    dr.rectangle([gx, gy, gx + side, gy + side], outline=GOLD, width=3)
+    dr.rectangle([gx, gy, gx + side, gy + side], outline=GOLD, width=max(1, int(3 * s)))
     for i in (1, 2):
-        dr.line([gx + i * cell, gy, gx + i * cell, gy + side], fill=LINE, width=2)
-        dr.line([gx, gy + i * cell, gx + side, gy + i * cell], fill=LINE, width=2)
+        dr.line([gx + i * cell, gy, gx + i * cell, gy + side], fill=LINE, width=max(1, int(2 * s)))
+        dr.line([gx, gy + i * cell, gx + side, gy + i * cell], fill=LINE, width=max(1, int(2 * s)))
 
     # ---------- 底部 ----------
     if not compact:
-        f_foot = load_font("NotoSerifSC.ttf", 26, 400)
+        f_foot = load_font("NotoSerifSC.ttf", int(26 * s), 400)
         foot = f"旬空 {pan['旬空']['日空']}（日）{pan['旬空']['時空']}（時） · 驛馬 {pan['馬星']['驛馬']} · 拆補法"
-        fy = gy + side + 14
+        fy = gy + side + 14 * s
         dr.text(((width - dr.textlength(foot, font=f_foot)) / 2, fy), foot, font=f_foot, fill=GOLD_DIM)
     return img
 
@@ -283,8 +285,8 @@ def main():
     pan = get_pan(dt)
     meta = build_meta(dt, pan)
     os.makedirs(args.out, exist_ok=True)
-    render(meta, 1200, 1200).save(os.path.join(args.out, "today.png"))
-    render(meta, 1200, 600).save(os.path.join(args.out, "today_medium.png"))
+    render(meta, 2400, 2400, scale=2).save(os.path.join(args.out, "today.png"))
+    render(meta, 2400, 1200, scale=2).save(os.path.join(args.out, "today_medium.png"))
     with open(os.path.join(args.out, "today.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
     print(f"OK {dt:%Y-%m-%d %H:%M} {pan['干支']} {pan['排局']} -> {args.out}")
