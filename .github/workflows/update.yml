@@ -1,0 +1,33 @@
+name: 更新奇门盘
+
+on:
+  schedule:
+    - cron: "5 1-23/2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: 安装依赖
+        run: pip install kinqimen==0.0.6.6 pillow
+
+      - name: 生成当前时辰盘
+        run: python generate.py --out docs
+
+      - name: 提交推送
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || git commit -m "奇门盘 $(TZ=Asia/Shanghai date +%F\ %H:%M)"
+          git push
