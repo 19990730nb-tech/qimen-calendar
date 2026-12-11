@@ -2,7 +2,7 @@ name: 更新奇门盘
 
 on:
   schedule:
-    - cron: "5 1-23/2 * * *"
+    - cron: "1 1-23/2 * * *"
   workflow_dispatch: {}
 
 permissions:
