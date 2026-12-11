@@ -2,8 +2,11 @@ name: 更新奇门盘
 
 on:
   schedule:
-    - cron: "1 1-23/2 * * *"
-  workflow_dispatch: {}
+    # 小时为 UTC 奇数 = 北京时间时辰边界（23/1/3/.../21 点）；:01 主跑 + :31 补跑。
+    # 小时用显式列表而非 1-23/2 区间步长（GitHub 调度器对区间步长疑似不触发）；
+    # :01 漏跑时 :31 兜底；:01 已成功则 :31 重算同盘、无差异不提交。
+    - cron: "1,31 1,3,5,7,9,11,13,15,17,19,21,23 * * *"
+  workflow_dispatch: {}   # 支持手动触发
 
 permissions:
   contents: write
@@ -16,7 +19,7 @@ jobs:
 
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.10"
+          python-version: "3.10"   # sxtwl 2.0.6 只有 cp310 及以下的 wheel
 
       - name: 安装依赖
         run: pip install kinqimen==0.0.6.6 pillow
